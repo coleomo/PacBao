@@ -155,6 +155,8 @@ export const useProjectStore = create<ProjectState>()(
                 }
             },
             onRehydrateStorage: () => (state) => {
+                // Same persist version skips migrate; fill newly added desktop fields.
+                if (state) state.setProjects(state.projects)
                 state?.setHydrated(true)
             },
         },

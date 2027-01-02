@@ -99,6 +99,7 @@ import {
     createDefaultWebclipConfig,
     createDefaultWindowConfig,
     DEFAULT_SPLASH_DURATION_MS,
+    isValidExternalOpenRegex,
     normalizeAppConfig,
     normalizeSplashDurationMs,
     splashCacheAppId,
@@ -209,6 +210,7 @@ type FormSnapshotInput = {
     /** Development debug — maps to root `devtools`. */
     devtools: boolean
     disableContextMenu: boolean
+    basicAuth: boolean
     allowCors: boolean
     bootAutoStart: boolean
     tauriApi: boolean
@@ -224,6 +226,7 @@ type FormSnapshotInput = {
     userAgent: string
     proxyUrl: string
     additionalBrowserArgs: string
+    externalOpenRegex: string
     icon: string
     iconSource: string
     iconRadius: number
@@ -254,6 +257,7 @@ function buildFormSnapshot(input: FormSnapshotInput): string {
         singleton: input.singleton,
         devtools: input.devtools,
         disableContextMenu: input.disableContextMenu,
+        basicAuth: input.basicAuth,
         allowCors: input.allowCors,
         bootAutoStart: input.bootAutoStart,
         tauriApi: input.tauriApi,
@@ -269,6 +273,7 @@ function buildFormSnapshot(input: FormSnapshotInput): string {
         userAgent: input.userAgent.trim(),
         proxyUrl: input.proxyUrl.trim(),
         additionalBrowserArgs: input.additionalBrowserArgs.trim(),
+        externalOpenRegex: (input.externalOpenRegex ?? '').trim(),
         icon: input.icon,
         iconSource: input.iconSource,
         iconRadius: input.iconRadius,
@@ -319,6 +324,7 @@ function buildLocalPackProject(input: {
     injectJs: string
     devtools: boolean
     disableContextMenu: boolean
+    basicAuth: boolean
     allowCors: boolean
     bootAutoStart: boolean
     tauriApi: boolean
@@ -327,6 +333,7 @@ function buildLocalPackProject(input: {
     fileDownload: boolean
     downloadToast: boolean
     downloadNotify: boolean
+    externalOpenRegex: string
     windowWidth: number
     windowHeight: number
     window: WindowConfig
@@ -372,6 +379,7 @@ function buildLocalPackProject(input: {
         injectJs: input.injectJs,
         devtools: input.devtools,
         disableContextMenu: input.disableContextMenu,
+        basicAuth: input.basicAuth,
         allowCors: input.allowCors,
         bootAutoStart: input.bootAutoStart,
         tauriApi: input.tauriApi,
@@ -380,6 +388,7 @@ function buildLocalPackProject(input: {
         fileDownload: input.fileDownload,
         downloadToast: input.downloadToast,
         downloadNotify: input.downloadNotify,
+        externalOpenRegex: (input.externalOpenRegex ?? '').trim(),
         sourceType: htmlDir ? 'html' : 'url',
         htmlDir,
         htmlEntry: htmlDir ? input.htmlEntry.trim() : '',
@@ -694,18 +703,22 @@ function desktopConfigLabels(t: AppDetailStrings): DesktopConfigLabels {
         featuresTitle: t.desktopFeaturesTitle,
         windowOptionsTitle: t.desktopWindowOptionsTitle,
         features: {
+            keepWindow: t.keepWindowLabel,
+            singleton: t.singletonModeLabel,
+            disableContextMenu: t.desktopFeatureDisableContextMenu,
             allowCors: t.desktopFeatureAllowCors,
             bootAutoStart: t.desktopFeatureBootAutoStart,
             tauriApi: t.desktopWinTauriApi,
             tray: t.desktopFeatureTray,
-            notificationApi: t.desktopFeatureNotificationApi,
-            fileDownload: t.desktopFeatureFileDownload,
             downloadToast: t.desktopFeatureDownloadToast,
             downloadNotify: t.desktopFeatureDownloadNotify,
         },
         windowOptions: desktopWindowOptionLabels(t),
         additionalBrowserArgsLabel: t.additionalBrowserArgsLabel,
         additionalBrowserArgsPlaceholder: t.additionalBrowserArgsPlaceholder,
+        externalOpenRegexLabel: t.externalOpenRegexLabel,
+        externalOpenRegexPlaceholder: t.externalOpenRegexPlaceholder,
+        externalOpenRegexHint: t.externalOpenRegexHint,
         minWidth: t.desktopWinMinWidth,
         minHeight: t.desktopWinMinHeight,
         maxWidth: t.desktopWinMaxWidth,
@@ -855,10 +868,12 @@ export function AppDetailPageClient() {
     const [userAgent, setUserAgent] = useState('')
     const [proxyUrl, setProxyUrl] = useState('')
     const [additionalBrowserArgs, setAdditionalBrowserArgs] = useState('')
+    const [externalOpenRegex, setExternalOpenRegex] = useState('')
     const [keepWindow, setKeepWindow] = useState(true)
     const [singleton, setSingleton] = useState(true)
     const [devtools, setDevtools] = useState(false)
     const [disableContextMenu, setDisableContextMenu] = useState(false)
+    const [basicAuth, setBasicAuth] = useState(false)
     const [allowCors, setAllowCors] = useState(false)
     const [bootAutoStart, setBootAutoStart] = useState(false)
     const [tauriApi, setTauriApi] = useState(true)
@@ -927,6 +942,7 @@ export function AppDetailPageClient() {
         singleton,
         devtools,
         disableContextMenu,
+        basicAuth,
         allowCors,
         bootAutoStart,
         tauriApi,
@@ -942,6 +958,7 @@ export function AppDetailPageClient() {
         userAgent,
         proxyUrl,
         additionalBrowserArgs,
+        externalOpenRegex,
         icon,
         iconSource,
         iconRadius,
@@ -968,6 +985,7 @@ export function AppDetailPageClient() {
         singleton,
         devtools,
         disableContextMenu,
+        basicAuth,
         allowCors,
         bootAutoStart,
         tauriApi,
@@ -983,6 +1001,7 @@ export function AppDetailPageClient() {
         userAgent,
         proxyUrl,
         additionalBrowserArgs,
+        externalOpenRegex,
         icon,
         iconSource,
         iconRadius,
@@ -1067,6 +1086,7 @@ export function AppDetailPageClient() {
         const nextSingleton = desktop.singleton
         const nextDevtools = project.devtools
         const nextDisableContextMenu = desktop.disableContextMenu
+        const nextBasicAuth = desktop.basicAuth === true
         const nextAllowCors = desktop.allowCors
         const nextBootAutoStart = project.mobile.bootAutoStart
         const nextTauriApi = desktop.tauriApi
@@ -1105,6 +1125,7 @@ export function AppDetailPageClient() {
         setSingleton(nextSingleton)
         setDevtools(nextDevtools)
         setDisableContextMenu(nextDisableContextMenu)
+        setBasicAuth(nextBasicAuth)
         setAllowCors(nextAllowCors)
         setBootAutoStart(nextBootAutoStart)
         setTauriApi(nextTauriApi)
@@ -1127,6 +1148,7 @@ export function AppDetailPageClient() {
         setUserAgent(project.userAgent)
         setProxyUrl(project.proxyUrl)
         setAdditionalBrowserArgs(desktop.additionalBrowserArgs)
+        setExternalOpenRegex(desktop.externalOpenRegex ?? '')
 
         lastSavedSnapshotRef.current = buildFormSnapshot({
             showName: project.showName,
@@ -1140,6 +1162,7 @@ export function AppDetailPageClient() {
             singleton: nextSingleton,
             devtools: nextDevtools,
             disableContextMenu: nextDisableContextMenu,
+            basicAuth: nextBasicAuth,
             allowCors: nextAllowCors,
             bootAutoStart: nextBootAutoStart,
             tauriApi: nextTauriApi,
@@ -1155,6 +1178,7 @@ export function AppDetailPageClient() {
             userAgent: project.userAgent,
             proxyUrl: project.proxyUrl,
             additionalBrowserArgs: desktop.additionalBrowserArgs,
+            externalOpenRegex: desktop.externalOpenRegex ?? '',
             icon: project.icon,
             iconSource: project.iconSource,
             iconRadius: project.iconRadius,
@@ -1265,6 +1289,7 @@ export function AppDetailPageClient() {
                     injectJs,
                     devtools,
                     disableContextMenu,
+                    basicAuth,
                     allowCors,
                     tauriApi,
                     tray,
@@ -1272,6 +1297,7 @@ export function AppDetailPageClient() {
                     fileDownload,
                     downloadToast,
                     downloadNotify,
+                    externalOpenRegex,
                     window: {
                         ...windowConfig,
                         width: windowWidth,
@@ -1432,9 +1458,17 @@ export function AppDetailPageClient() {
 
     /** Blocks preview / publish when required config fields are missing. */
     function ensureRequiredConfig(): boolean {
-        if (validate()) return true
-        setActiveSection('basic')
-        return false
+        if (!validate()) {
+            setActiveSection('basic')
+            return false
+        }
+        if (!isValidExternalOpenRegex(externalOpenRegex)) {
+            setSaveStatus('error')
+            setSaveError(t.externalOpenRegexInvalid)
+            setActiveSection('desktop-settings')
+            return false
+        }
+        return true
     }
 
     async function handleIconChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -1621,6 +1655,7 @@ export function AppDetailPageClient() {
                     injectJs,
                     devtools,
                     disableContextMenu,
+                    basicAuth,
                     allowCors,
                     bootAutoStart,
                     tauriApi,
@@ -1629,6 +1664,7 @@ export function AppDetailPageClient() {
                     fileDownload,
                     downloadToast,
                     downloadNotify,
+                    externalOpenRegex,
                     windowWidth,
                     windowHeight,
                     window: windowConfig,
@@ -1690,6 +1726,7 @@ export function AppDetailPageClient() {
                                 keepWindow,
                                 singleton,
                                 disableContextMenu,
+                                basicAuth,
                                 allowCors,
                                 tauriApi,
                                 tray,
@@ -1699,6 +1736,7 @@ export function AppDetailPageClient() {
                                 downloadNotify,
                                 windowMode,
                                 additionalBrowserArgs,
+                                externalOpenRegex,
                                 iconTransform,
                             },
                             mobile: {
@@ -1789,6 +1827,7 @@ export function AppDetailPageClient() {
                     keepWindow,
                     singleton,
                     disableContextMenu,
+                    basicAuth,
                     allowCors,
                     tauriApi,
                     tray,
@@ -1798,6 +1837,7 @@ export function AppDetailPageClient() {
                     downloadNotify,
                     windowMode,
                     additionalBrowserArgs,
+                    externalOpenRegex,
                 },
                 mobile: {
                     ...project.mobile,
@@ -1865,6 +1905,7 @@ export function AppDetailPageClient() {
                             keepWindow,
                             singleton,
                             disableContextMenu,
+                            basicAuth,
                             allowCors,
                             tauriApi,
                             tray,
@@ -1874,6 +1915,7 @@ export function AppDetailPageClient() {
                             downloadNotify,
                             windowMode,
                             additionalBrowserArgs,
+                            externalOpenRegex,
                         },
                         mobile: {
                             safeArea,
@@ -1929,6 +1971,7 @@ export function AppDetailPageClient() {
                             keepWindow,
                             singleton,
                             disableContextMenu,
+                            basicAuth,
                             allowCors,
                             tauriApi,
                             tray,
@@ -1938,6 +1981,7 @@ export function AppDetailPageClient() {
                             downloadNotify,
                             windowMode,
                             additionalBrowserArgs,
+                            externalOpenRegex,
                         },
                         mobile: {
                             safeArea,
@@ -1999,6 +2043,12 @@ export function AppDetailPageClient() {
         }
         setErrors(nextErrors)
         if (Object.keys(nextErrors).length > 0) return false
+        if (!isValidExternalOpenRegex(form.externalOpenRegex)) {
+            setSaveStatus('error')
+            setSaveError(t.externalOpenRegexInvalid)
+            setActiveSection('desktop-settings')
+            return false
+        }
 
         if (!id) {
             setSaveStatus('error')
@@ -2037,6 +2087,7 @@ export function AppDetailPageClient() {
                 keepWindow: form.keepWindow,
                 singleton: form.singleton,
                 disableContextMenu: form.disableContextMenu,
+                basicAuth: form.basicAuth,
                 allowCors: form.allowCors,
                 tauriApi: form.tauriApi,
                 tray: form.tray,
@@ -2046,6 +2097,7 @@ export function AppDetailPageClient() {
                 downloadNotify: form.downloadNotify,
                 windowMode: form.windowMode,
                 additionalBrowserArgs: form.additionalBrowserArgs.trim(),
+                externalOpenRegex: form.externalOpenRegex.trim(),
             }
             // Autosave is silent (no GlobalLoading / no inline status).
             await updateProjectApi(
@@ -2108,6 +2160,7 @@ export function AppDetailPageClient() {
                 singleton: form.singleton,
                 devtools: form.devtools,
                 disableContextMenu: form.disableContextMenu,
+                basicAuth: form.basicAuth,
                 allowCors: form.allowCors,
                 bootAutoStart: form.bootAutoStart,
                 tauriApi: form.tauriApi,
@@ -2123,6 +2176,7 @@ export function AppDetailPageClient() {
                 userAgent: form.userAgent,
                 proxyUrl: form.proxyUrl,
                 additionalBrowserArgs: form.additionalBrowserArgs,
+                externalOpenRegex: form.externalOpenRegex,
                 icon: savedIcon,
                 iconSource: nextIconSource,
                 iconRadius: form.iconRadius,
@@ -2212,6 +2266,7 @@ export function AppDetailPageClient() {
             singleton,
             devtools,
             disableContextMenu,
+            basicAuth,
             allowCors,
             bootAutoStart,
             tauriApi,
@@ -2227,6 +2282,7 @@ export function AppDetailPageClient() {
             userAgent,
             proxyUrl,
             additionalBrowserArgs,
+            externalOpenRegex,
             icon,
             iconSource,
             iconRadius,
@@ -2260,6 +2316,7 @@ export function AppDetailPageClient() {
         singleton,
         devtools,
         disableContextMenu,
+        basicAuth,
         allowCors,
         bootAutoStart,
         tauriApi,
@@ -2275,6 +2332,7 @@ export function AppDetailPageClient() {
         userAgent,
         proxyUrl,
         additionalBrowserArgs,
+        externalOpenRegex,
         icon,
         iconSource,
         iconRadius,
@@ -3094,28 +3152,28 @@ export function AppDetailPageClient() {
                                 {(
                                     [
                                         {
-                                            id: 'keep-window',
-                                            label: t.keepWindowLabel,
-                                            checked: keepWindow,
-                                            onChange: setKeepWindow,
-                                        },
-                                        {
-                                            id: 'singleton-mode',
-                                            label: t.singletonModeLabel,
-                                            checked: singleton,
-                                            onChange: setSingleton,
-                                        },
-                                        {
                                             id: 'debug-dev',
                                             label: t.phonePermDebugDev,
                                             checked: devtools,
                                             onChange: setDevtools,
                                         },
                                         {
-                                            id: 'disable-context-menu',
-                                            label: t.desktopFeatureDisableContextMenu,
-                                            checked: disableContextMenu,
-                                            onChange: setDisableContextMenu,
+                                            id: 'basic-auth',
+                                            label: t.basicAuthLabel,
+                                            checked: basicAuth,
+                                            onChange: setBasicAuth,
+                                        },
+                                        {
+                                            id: 'file-download',
+                                            label: t.desktopFeatureFileDownload,
+                                            checked: fileDownload,
+                                            onChange: setFileDownload,
+                                        },
+                                        {
+                                            id: 'notification-api',
+                                            label: t.desktopFeatureNotificationApi,
+                                            checked: notificationApi,
+                                            onChange: setNotificationApi,
                                         },
                                     ] as const
                                 ).map((item) => (
@@ -3161,20 +3219,29 @@ export function AppDetailPageClient() {
                         labels={desktopConfigLabels(t)}
                         additionalBrowserArgs={additionalBrowserArgs}
                         onAdditionalBrowserArgsChange={setAdditionalBrowserArgs}
+                        externalOpenRegex={externalOpenRegex}
+                        onExternalOpenRegexChange={setExternalOpenRegex}
+                        externalOpenRegexError={
+                            isValidExternalOpenRegex(externalOpenRegex)
+                                ? ''
+                                : t.externalOpenRegexInvalid
+                        }
+                        keepWindow={keepWindow}
+                        singleton={singleton}
+                        disableContextMenu={disableContextMenu}
                         allowCors={allowCors}
                         bootAutoStart={bootAutoStart}
                         tauriApi={tauriApi}
                         tray={tray}
-                        notificationApi={notificationApi}
-                        fileDownload={fileDownload}
                         downloadToast={downloadToast}
                         downloadNotify={downloadNotify}
+                        onKeepWindowChange={setKeepWindow}
+                        onSingletonChange={setSingleton}
+                        onDisableContextMenuChange={setDisableContextMenu}
                         onAllowCorsChange={setAllowCors}
                         onBootAutoStartChange={setBootAutoStart}
                         onTauriApiChange={setTauriApi}
                         onTrayChange={setTray}
-                        onNotificationApiChange={setNotificationApi}
-                        onFileDownloadChange={setFileDownload}
                         onDownloadToastChange={setDownloadToast}
                         onDownloadNotifyChange={setDownloadNotify}
                         windowConfig={windowConfig}

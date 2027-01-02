@@ -58,8 +58,13 @@ export type AppDetailStrings = {
     featureComingSoon: string
     additionalBrowserArgsLabel: string
     additionalBrowserArgsPlaceholder: string
+    externalOpenRegexLabel: string
+    externalOpenRegexPlaceholder: string
+    externalOpenRegexHint: string
+    externalOpenRegexInvalid: string
     keepWindowLabel: string
     singletonModeLabel: string
+    basicAuthLabel: string
     iconLabel: string
     iconUpload: string
     iconEdit: string

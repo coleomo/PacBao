@@ -138,10 +138,12 @@ export type DesktopConfig = {
     keepWindow: boolean
     singleton: boolean
     disableContextMenu: boolean
+    /** 「Basic Auth」. Prompt for HTTP Basic / Digest credentials when true. */
+    basicAuth: boolean
     allowCors: boolean
     /** 「系统托盘」. Minimize hides to tray; tray click restores the window. */
     tray: boolean
-    /** 「通知API」. Page JS may call the standard Notification API. */
+    /** 「消息通知」. Page JS may call the standard Notification API. */
     notificationApi: boolean
     /** 「文件下载」. Page downloads save to the OS Downloads folder. */
     fileDownload: boolean
@@ -155,6 +157,8 @@ export type DesktopConfig = {
     /** Persist-only desktop description; distinct from root `description`. */
     description: string
     additionalBrowserArgs: string
+    /** 「外部打开正则」. Matching full URLs open in the system browser. Empty keeps links in-window. */
+    externalOpenRegex: string
     iconTransform: DesktopIconTransform
 }
 
@@ -369,10 +373,15 @@ export function createDefaultDesktopConfig(
     return {
         ...base,
         ...overrides,
+        basicAuth: optBool(overrides.basicAuth, base.basicAuth),
         notificationApi: optBool(overrides.notificationApi, base.notificationApi),
         fileDownload: optBool(overrides.fileDownload, base.fileDownload),
         downloadToast: optBool(overrides.downloadToast, base.downloadToast),
         downloadNotify: optBool(overrides.downloadNotify, base.downloadNotify),
+        externalOpenRegex: optString(
+            overrides.externalOpenRegex,
+            base.externalOpenRegex,
+        ),
         iconTransform: {
             ...base.iconTransform,
             ...(overrides.iconTransform ?? {}),
@@ -599,6 +608,18 @@ export function normalizeAppConfig(
 
 /** Matches Android packager / shell default splash duration. */
 export const DEFAULT_SPLASH_DURATION_MS = 800
+
+/** Empty regex is valid and keeps every link in the current window. */
+export function isValidExternalOpenRegex(pattern: string): boolean {
+    const trimmed = (pattern ?? '').trim()
+    if (!trimmed) return true
+    try {
+        new RegExp(trimmed)
+        return true
+    } catch {
+        return false
+    }
+}
 
 /** Negative / non-numeric duration falls back to 800ms; 0 is allowed. */
 export function normalizeSplashDurationMs(raw: unknown): number {

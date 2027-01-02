@@ -2,6 +2,7 @@
 
 import {
     formCheckboxClass,
+    formErrorClass,
     formInputClass,
     formLabelClass,
 } from '@/components/app-detail/form-field-styles'
@@ -9,12 +10,13 @@ import { FormSingleSelect } from '@/components/app-detail/form-single-select'
 import { normalizeZoomFactor, type WindowConfig } from '@/lib/app-config'
 
 export const DESKTOP_FEATURE_KEYS = [
+    'keepWindow',
+    'singleton',
+    'disableContextMenu',
     'allowCors',
     'bootAutoStart',
     'tauriApi',
     'tray',
-    'notificationApi',
-    'fileDownload',
     'downloadToast',
     'downloadNotify',
 ] as const
@@ -61,6 +63,9 @@ export type DesktopConfigLabels = {
     windowOptions: Record<DesktopWindowOptionKey, string>
     additionalBrowserArgsLabel: string
     additionalBrowserArgsPlaceholder: string
+    externalOpenRegexLabel: string
+    externalOpenRegexPlaceholder: string
+    externalOpenRegexHint: string
     minWidth: string
     minHeight: string
     maxWidth: string
@@ -85,20 +90,25 @@ type DesktopConfigSectionProps = {
     labels: DesktopConfigLabels
     additionalBrowserArgs: string
     onAdditionalBrowserArgsChange: (value: string) => void
+    externalOpenRegex: string
+    onExternalOpenRegexChange: (value: string) => void
+    externalOpenRegexError?: string
+    keepWindow: boolean
+    singleton: boolean
+    disableContextMenu: boolean
     allowCors: boolean
     bootAutoStart: boolean
     tauriApi: boolean
     tray: boolean
-    notificationApi: boolean
-    fileDownload: boolean
     downloadToast: boolean
     downloadNotify: boolean
+    onKeepWindowChange: (next: boolean) => void
+    onSingletonChange: (next: boolean) => void
+    onDisableContextMenuChange: (next: boolean) => void
     onAllowCorsChange: (next: boolean) => void
     onBootAutoStartChange: (next: boolean) => void
     onTauriApiChange: (next: boolean) => void
     onTrayChange: (next: boolean) => void
-    onNotificationApiChange: (next: boolean) => void
-    onFileDownloadChange: (next: boolean) => void
     onDownloadToastChange: (next: boolean) => void
     onDownloadNotifyChange: (next: boolean) => void
     windowConfig: WindowConfig
@@ -230,20 +240,25 @@ export function DesktopConfigSection({
     labels,
     additionalBrowserArgs,
     onAdditionalBrowserArgsChange,
+    externalOpenRegex,
+    onExternalOpenRegexChange,
+    externalOpenRegexError,
+    keepWindow,
+    singleton,
+    disableContextMenu,
     allowCors,
     bootAutoStart,
     tauriApi,
     tray,
-    notificationApi,
-    fileDownload,
     downloadToast,
     downloadNotify,
+    onKeepWindowChange,
+    onSingletonChange,
+    onDisableContextMenuChange,
     onAllowCorsChange,
     onBootAutoStartChange,
     onTauriApiChange,
     onTrayChange,
-    onNotificationApiChange,
-    onFileDownloadChange,
     onDownloadToastChange,
     onDownloadNotifyChange,
     windowConfig,
@@ -252,17 +267,30 @@ export function DesktopConfigSection({
     disabledTitle,
 }: DesktopConfigSectionProps) {
     function featureChecked(key: DesktopFeatureKey): boolean {
+        if (key === 'keepWindow') return keepWindow
+        if (key === 'singleton') return singleton
+        if (key === 'disableContextMenu') return disableContextMenu
         if (key === 'allowCors') return allowCors
         if (key === 'bootAutoStart') return bootAutoStart
         if (key === 'tauriApi') return tauriApi
         if (key === 'tray') return tray
-        if (key === 'notificationApi') return notificationApi === true
-        if (key === 'fileDownload') return fileDownload === true
         if (key === 'downloadToast') return downloadToast === true
         return downloadNotify === true
     }
 
     function setFeature(key: DesktopFeatureKey, next: boolean) {
+        if (key === 'keepWindow') {
+            onKeepWindowChange(next)
+            return
+        }
+        if (key === 'singleton') {
+            onSingletonChange(next)
+            return
+        }
+        if (key === 'disableContextMenu') {
+            onDisableContextMenuChange(next)
+            return
+        }
         if (key === 'allowCors') {
             onAllowCorsChange(next)
             return
@@ -277,14 +305,6 @@ export function DesktopConfigSection({
         }
         if (key === 'tray') {
             onTrayChange(next)
-            return
-        }
-        if (key === 'notificationApi') {
-            onNotificationApiChange(next)
-            return
-        }
-        if (key === 'fileDownload') {
-            onFileDownloadChange(next)
             return
         }
         if (key === 'downloadToast') {
@@ -495,6 +515,37 @@ export function DesktopConfigSection({
                             })
                         }
                     />
+                </div>
+            </section>
+
+            <section className={cardClass}>
+                <div className="flex flex-col gap-2">
+                    <label
+                        htmlFor="external-open-regex"
+                        className={formLabelClass}
+                    >
+                        {labels.externalOpenRegexLabel}
+                    </label>
+                    <input
+                        id="external-open-regex"
+                        type="text"
+                        value={externalOpenRegex}
+                        onChange={(e) =>
+                            onExternalOpenRegexChange(e.target.value)
+                        }
+                        className={formInputClass}
+                        placeholder={labels.externalOpenRegexPlaceholder}
+                        autoComplete="off"
+                        spellCheck={false}
+                    />
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        {labels.externalOpenRegexHint}
+                    </p>
+                    {externalOpenRegexError ? (
+                        <p className={formErrorClass} role="alert">
+                            {externalOpenRegexError}
+                        </p>
+                    ) : null}
                 </div>
             </section>
 

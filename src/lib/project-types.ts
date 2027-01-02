@@ -102,6 +102,8 @@ export type AppProject = {
     devtools: boolean
     /** 「禁止右键」— pack/preview injects context-menu block when true. */
     disableContextMenu: boolean
+    /** 「Basic Auth」— prompt for HTTP Basic / Digest credentials when true. */
+    basicAuth: boolean
     /** 「允许 CORS」— Windows pack/preview passes `--disable-web-security`. */
     allowCors: boolean
     /** 「开机自启」— Windows / macOS shells register a login item when true. */
@@ -110,7 +112,7 @@ export type AppProject = {
     tauriApi: boolean
     /** 「系统托盘」— minimize hides to tray; tray click restores the window. */
     tray: boolean
-    /** 「通知API」— page JS may call the standard Notification API. */
+    /** 「消息通知」— page JS may call the standard Notification API. */
     notificationApi: boolean
     /** 「文件下载」— page downloads save to the OS Downloads folder. */
     fileDownload: boolean
@@ -118,6 +120,8 @@ export type AppProject = {
     downloadToast: boolean
     /** 「下载通知」— system notice when a download finishes or fails. */
     downloadNotify: boolean
+    /** 「外部打开正则」— matching full URLs open in the system browser. */
+    externalOpenRegex: string
     /** Desktop window options packed into Windows / macOS shells and preview. */
     window?: import('@/lib/app-config').WindowConfig
     sourceType: string

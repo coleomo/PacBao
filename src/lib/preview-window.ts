@@ -20,6 +20,8 @@ export type PreviewWindowOptions = {
     devtools?: boolean
     /** When true, preview injects a context-menu block. */
     disableContextMenu?: boolean
+    /** When true, preview prompts for HTTP Basic / Digest credentials. */
+    basicAuth?: boolean
     /** When true, Windows preview passes `--disable-web-security`. */
     allowCors?: boolean
     /** When true, preview pages may call PacBao Tauri APIs. */
@@ -34,6 +36,8 @@ export type PreviewWindowOptions = {
     downloadToast?: boolean
     /** When true, preview shows a system notice after download. */
     downloadNotify?: boolean
+    /** Matching full URLs open in the system browser. Empty keeps links in-window. */
+    externalOpenRegex?: string
     /** Packed window options applied before the preview is created. */
     window?: WindowConfig
     /** Fired when this preview window is destroyed. */
@@ -77,6 +81,7 @@ export async function openPreviewWindow(
     const injectJs = options.injectJs ?? ''
     const devtools = options.devtools === true
     const disableContextMenu = options.disableContextMenu === true
+    const basicAuth = options.basicAuth === true
     const allowCors = options.allowCors === true
     const tauriApi = options.tauriApi === true
     const tray = options.tray === true
@@ -84,6 +89,7 @@ export async function openPreviewWindow(
     const fileDownload = options.fileDownload === true
     const downloadToast = options.downloadToast === true
     const downloadNotify = options.downloadNotify === true
+    const externalOpenRegex = options.externalOpenRegex?.trim() ?? ''
 
     const iconPath = options.icon?.trim()
         ? await resolvePackIconPath(options.icon, options.appId).catch(
@@ -100,6 +106,7 @@ export async function openPreviewWindow(
         injectJs,
         devtools,
         disableContextMenu,
+        basicAuth,
         allowCors,
         tauriApi,
         tray,
@@ -107,6 +114,7 @@ export async function openPreviewWindow(
         fileDownload,
         downloadToast,
         downloadNotify,
+        externalOpenRegex,
         window: options.window ?? null,
     })
 

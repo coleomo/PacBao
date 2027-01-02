@@ -123,6 +123,7 @@
         "keepWindow": true,
         "singleton": true,
         "disableContextMenu": false,
+        "basicAuth": false,
         "allowCors": false,
         "tray": false,
         "notificationApi": false,
@@ -133,6 +134,7 @@
         "author": "pakeplus",
         "description": "",
         "additionalBrowserArgs": "",
+        "externalOpenRegex": "",
         "iconTransform": {
             "scale": 1,
             "x": 0,
